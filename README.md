@@ -217,5 +217,4 @@ This project demonstrates:
 MIT License - See LICENSE file
 
 ## 👨‍💻 Author
-
-Portfolio project showcasing full-stack development with AI/ML integration.
+Hadi Yaqoobi
