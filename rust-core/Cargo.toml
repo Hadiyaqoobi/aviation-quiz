@@ -1,0 +1,39 @@
+[package]
+name = "skytrivi-core"
+version = "1.0.0"
+edition = "2021"
+authors = ["Portfolio Project"]
+description = "High-performance core engine for SkyTrivia Aviation Quiz"
+license = "MIT"
+keywords = ["quiz", "aviation", "game", "trivia"]
+categories = ["games", "web-programming"]
+
+[lib]
+name = "skytrivi_core"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rand = "0.8"
+hex = "0.4"
+thiserror = "1.0"
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "quiz_benchmark"
+harness = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[features]
+default = []
+wasm = []
+python = []

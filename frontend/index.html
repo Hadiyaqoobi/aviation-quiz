@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyTrivia - Aviation Quiz</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0c4a6e 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+        .logo { font-size: 48px; margin-bottom: 10px; }
+        .title { font-size: 32px; font-weight: 700; margin-bottom: 5px; }
+        .subtitle { color: rgba(255,255,255,0.7); }
+        
+        /* Cards */
+        .card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        /* Start Screen */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .category-btn {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .category-btn:hover, .category-btn.selected {
+            background: rgba(59, 130, 246, 0.5);
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+        }
+        .category-btn .icon { font-size: 32px; margin-bottom: 8px; }
+        .category-btn .label { font-weight: 600; }
+        
+        .difficulty-btns {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .diff-btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 20px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: transparent;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        .diff-btn:hover, .diff-btn.selected { background: rgba(59, 130, 246, 0.5); border-color: #3b82f6; }
+        .diff-btn.easy { border-color: #22c55e; }
+        .diff-btn.easy.selected { background: rgba(34, 197, 94, 0.5); }
+        .diff-btn.medium { border-color: #eab308; }
+        .diff-btn.medium.selected { background: rgba(234, 179, 8, 0.5); }
+        .diff-btn.hard { border-color: #f97316; }
+        .diff-btn.hard.selected { background: rgba(249, 115, 22, 0.5); }
+        .diff-btn.expert { border-color: #ef4444; }
+        .diff-btn.expert.selected { background: rgba(239, 68, 68, 0.5); }
+        
+        .start-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .start-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(59,130,246,0.4); }
+        
+        /* Quiz Screen */
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .question-num { font-size: 14px; color: rgba(255,255,255,0.7); }
+        .score { font-size: 18px; font-weight: 700; color: #fbbf24; }
+        .timer {
+            font-size: 24px;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+        .timer.warning { color: #f97316; }
+        .timer.danger { color: #ef4444; animation: pulse 0.5s infinite; }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        .question-text {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+        
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        .option-btn:hover:not(.disabled) {
+            background: rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+        }
+        .option-btn.correct {
+            background: rgba(34, 197, 94, 0.5);
+            border-color: #22c55e;
+        }
+        .option-btn.wrong {
+            background: rgba(239, 68, 68, 0.5);
+            border-color: #ef4444;
+        }
+        .option-btn.disabled { cursor: default; opacity: 0.7; }
+        
+        .hint-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+        }
+        .hint-btn:hover { background: rgba(255,255,255,0.1); }
+        
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 12px;
+            display: none;
+        }
+        .feedback.correct { display: block; background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; }
+        .feedback.wrong { display: block; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; }
+        .feedback-title { font-weight: 700; margin-bottom: 5px; }
+        .feedback-text { font-size: 14px; color: rgba(255,255,255,0.8); }
+        
+        .next-btn {
+            margin-top: 20px;
+            padding: 14px 30px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+        }
+        .next-btn.visible { display: inline-block; }
+        
+        /* Results Screen */
+        .results-header { text-align: center; margin-bottom: 30px; }
+        .results-score {
+            font-size: 72px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .results-label { font-size: 18px; color: rgba(255,255,255,0.7); }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+        }
+        .stat-value { font-size: 28px; font-weight: 700; color: #3b82f6; }
+        .stat-label { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 5px; }
+        
+        .result-bar {
+            height: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .result-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 1s ease-out;
+        }
+        .result-fill.great { background: linear-gradient(90deg, #22c55e, #16a34a); }
+        .result-fill.good { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+        .result-fill.ok { background: linear-gradient(90deg, #eab308, #ca8a04); }
+        .result-fill.poor { background: linear-gradient(90deg, #ef4444, #dc2626); }
+        
+        .play-again-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        /* Hide screens */
+        .screen { display: none; }
+        .screen.active { display: block; }
+        
+        /* Animations */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: slideIn 0.4s ease-out; }
+        
+        /* Streak indicator */
+        .streak {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            background: rgba(251, 191, 36, 0.2);
+            border-radius: 20px;
+            font-size: 14px;
+            color: #fbbf24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">✈️</div>
+            <div class="title">SkyTrivia</div>
+            <div class="subtitle">Test Your Aviation Knowledge</div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="card animate-in">
+                <h2 style="margin-bottom: 15px;">Choose Category</h2>
+                <div class="category-grid">
+                    <div class="category-btn selected" data-category="mixed">
+                        <div class="icon">🎲</div>
+                        <div class="label">Mixed</div>
+                    </div>
+                    <div class="category-btn" data-category="airports">
+                        <div class="icon">🛫</div>
+                        <div class="label">Airports</div>
+                    </div>
+                    <div class="category-btn" data-category="airlines">
+                        <div class="icon">🛩️</div>
+                        <div class="label">Airlines</div>
+                    </div>
+                    <div class="category-btn" data-category="aircraft">
+                        <div class="icon">✈️</div>
+                        <div class="label">Aircraft</div>
+                    </div>
+                    <div class="category-btn" data-category="countries">
+                        <div class="icon">🌍</div>
+                        <div class="label">Countries</div>
+                    </div>
+                </div>
+
+                <h2 style="margin: 25px 0 15px;">Select Difficulty</h2>
+                <div class="difficulty-btns">
+                    <button class="diff-btn easy" data-diff="easy">Easy</button>
+                    <button class="diff-btn medium selected" data-diff="medium">Medium</button>
+                    <button class="diff-btn hard" data-diff="hard">Hard</button>
+                    <button class="diff-btn expert" data-diff="expert">Expert</button>
+                </div>
+
+                <h2 style="margin: 25px 0 15px;">Number of Questions</h2>
+                <div class="difficulty-btns">
+                    <button class="diff-btn" data-count="5">5</button>
+                    <button class="diff-btn selected" data-count="10">10</button>
+                    <button class="diff-btn" data-count="15">15</button>
+                    <button class="diff-btn" data-count="20">20</button>
+                </div>
+
+                <button class="start-btn" onclick="startQuiz()">
+                    Start Quiz 🚀
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="card animate-in">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress"></div>
+                </div>
+                
+                <div class="quiz-header">
+                    <div>
+                        <span class="question-num" id="question-num">Question 1 of 10</span>
+                        <span class="streak" id="streak" style="display: none;">🔥 <span id="streak-count">0</span></span>
+                    </div>
+                    <div class="timer" id="timer">30</div>
+                    <div class="score">Score: <span id="score">0</span></div>
+                </div>
+
+                <div class="question-text" id="question-text">
+                    Loading question...
+                </div>
+
+                <div class="options" id="options"></div>
+
+                <button class="hint-btn" id="hint-btn" onclick="showHint()">💡 Show Hint (-5 points)</button>
+                
+                <div class="feedback" id="feedback">
+                    <div class="feedback-title" id="feedback-title"></div>
+                    <div class="feedback-text" id="feedback-text"></div>
+                </div>
+
+                <button class="next-btn" id="next-btn" onclick="nextQuestion()">
+                    Next Question →
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen">
+            <div class="card animate-in">
+                <div class="results-header">
+                    <div class="results-score" id="final-score">0</div>
+                    <div class="results-label">Points Earned</div>
+                </div>
+
+                <div class="result-bar">
+                    <div class="result-fill" id="result-fill" style="width: 0%"></div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="correct-count">0</div>
+                        <div class="stat-label">Correct</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="accuracy">0%</div>
+                        <div class="stat-label">Accuracy</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-time">0s</div>
+                        <div class="stat-label">Time</div>
+                    </div>
+                </div>
+
+                <div id="result-message" style="text-align: center; font-size: 18px; margin: 20px 0;"></div>
+
+                <button class="play-again-btn" onclick="resetQuiz()">
+                    Play Again 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz Data (sample - full data would come from backend)
+        const quizData = {
+            airports: [
+                { q: "What is the IATA code for Hartsfield-Jackson Atlanta International Airport?", options: ["ATL", "LAX", "JFK", "ORD"], correct: "ATL", hint: "Located in Georgia, USA", fact: "Busiest airport in the world by passenger traffic" },
+                { q: "In which city is LHR airport located?", options: ["Paris", "London", "Berlin", "Madrid"], correct: "London", hint: "It's Heathrow Airport", fact: "Europe's busiest airport" },
+                { q: "What is the IATA code for Dubai International Airport?", options: ["DXB", "AUH", "DOH", "RUH"], correct: "DXB", hint: "UAE's main hub", fact: "Busiest for international passengers" },
+                { q: "Which city is SIN airport located in?", options: ["Seoul", "Singapore", "Shanghai", "Sydney"], correct: "Singapore", hint: "Changi Airport", fact: "Consistently rated world's best airport" },
+                { q: "What is the IATA code for Tokyo Haneda Airport?", options: ["NRT", "HND", "KIX", "NGO"], correct: "HND", hint: "One of two Tokyo airports", fact: "One of Asia's busiest airports" },
+                { q: "In which country is CDG airport located?", options: ["Germany", "France", "Spain", "Italy"], correct: "France", hint: "Charles de Gaulle", fact: "Air France's main hub" },
+                { q: "What is the IATA code for Los Angeles International?", options: ["LAX", "SFO", "SAN", "ONT"], correct: "LAX", hint: "California's largest airport", fact: "Second busiest in the US" },
+                { q: "Which airport has the code FRA?", options: ["Frankfurt", "Paris", "Madrid", "Rome"], correct: "Frankfurt", hint: "Germany's busiest airport", fact: "Lufthansa's primary hub" },
+                { q: "What is the IATA code for Hong Kong International?", options: ["HKG", "TPE", "ICN", "BKK"], correct: "HKG", hint: "Built on artificial island", fact: "Major Asian aviation hub" },
+                { q: "In which city is JFK airport?", options: ["Los Angeles", "Chicago", "New York", "Miami"], correct: "New York", hint: "Named after a US President", fact: "NYC's main international airport" },
+                { q: "What is the IATA code for Amsterdam Schiphol?", options: ["AMS", "BRU", "CDG", "FRA"], correct: "AMS", hint: "Below sea level", fact: "One of Europe's major hubs" },
+                { q: "Which airport has the code IST?", options: ["Tel Aviv", "Istanbul", "Tehran", "Islamabad"], correct: "Istanbul", hint: "Turkey's main hub", fact: "One of the newest mega airports" },
+            ],
+            airlines: [
+                { q: "What is the IATA code for Emirates?", options: ["EK", "EY", "QR", "SA"], correct: "EK", hint: "Dubai-based airline", fact: "Largest A380 operator" },
+                { q: "Which airline alliance is Lufthansa a member of?", options: ["Star Alliance", "Oneworld", "SkyTeam", "None"], correct: "Star Alliance", hint: "German flag carrier", fact: "Europe's largest airline" },
+                { q: "What is the callsign for British Airways?", options: ["BRITISH", "SPEEDBIRD", "AIRWAYS", "ROYAL"], correct: "SPEEDBIRD", hint: "UK's flag carrier", fact: "One of the world's oldest airlines" },
+                { q: "Which alliance is Qatar Airways in?", options: ["Star Alliance", "Oneworld", "SkyTeam", "None"], correct: "Oneworld", hint: "Based in Doha", fact: "Multiple best airline awards" },
+                { q: "What is the IATA code for Singapore Airlines?", options: ["SQ", "SG", "SA", "SI"], correct: "SQ", hint: "Singapore Girl", fact: "Consistently best rated airline" },
+                { q: "Which country is Qantas based in?", options: ["New Zealand", "Australia", "UK", "South Africa"], correct: "Australia", hint: "Flying kangaroo logo", fact: "World's oldest airline still operating" },
+                { q: "What is the IATA code for American Airlines?", options: ["AA", "US", "AM", "UA"], correct: "AA", hint: "World's largest airline", fact: "Largest fleet size globally" },
+                { q: "Which alliance is Air France a member of?", options: ["Star Alliance", "Oneworld", "SkyTeam", "None"], correct: "SkyTeam", hint: "French flag carrier", fact: "Part of Air France-KLM Group" },
+                { q: "What is the callsign for Delta Air Lines?", options: ["DELTA", "AMERICAN", "UNITED", "JET"], correct: "DELTA", hint: "Based in Atlanta", fact: "Operates the busiest hub" },
+                { q: "Which airline has the code TK?", options: ["Thai Airways", "Turkish Airlines", "TAP Portugal", "Tunisair"], correct: "Turkish Airlines", hint: "Flies to most countries", fact: "Star Alliance member" },
+                { q: "What is KLM's alliance membership?", options: ["Star Alliance", "Oneworld", "SkyTeam", "None"], correct: "SkyTeam", hint: "Dutch airline", fact: "World's oldest airline name still in use" },
+                { q: "Which airline uses callsign QATARI?", options: ["Qantas", "Qatar Airways", "Air Qatar", "Royal Qatar"], correct: "Qatar Airways", hint: "Middle Eastern carrier", fact: "Award-winning hub in Doha" },
+            ],
+            aircraft: [
+                { q: "Who manufactures the 787 Dreamliner?", options: ["Boeing", "Airbus", "Embraer", "Bombardier"], correct: "Boeing", hint: "American manufacturer", fact: "50% composite construction" },
+                { q: "How many engines does the A380 have?", options: ["2", "3", "4", "6"], correct: "4", hint: "World's largest passenger jet", fact: "Can carry over 800 passengers" },
+                { q: "What type of aircraft is the Boeing 737?", options: ["Wide-body", "Narrow-body", "Regional Jet", "Turboprop"], correct: "Narrow-body", hint: "Best-selling jet airliner", fact: "Most delivered aircraft ever" },
+                { q: "Who makes the A320 family?", options: ["Boeing", "Airbus", "Embraer", "COMAC"], correct: "Airbus", hint: "European manufacturer", fact: "Best-selling single-aisle aircraft" },
+                { q: "How many engines does the Boeing 777 have?", options: ["2", "3", "4", "1"], correct: "2", hint: "Twin-engine wide-body", fact: "First digitally designed aircraft" },
+                { q: "What type of aircraft is the Embraer E190?", options: ["Wide-body", "Narrow-body", "Regional Jet", "Turboprop"], correct: "Regional Jet", hint: "Brazilian manufacturer", fact: "Popular for short routes" },
+                { q: "Who manufactures the 747 'Jumbo Jet'?", options: ["Airbus", "Boeing", "McDonnell Douglas", "Lockheed"], correct: "Boeing", hint: "Queen of the Skies", fact: "First wide-body aircraft" },
+                { q: "How many engines does the A350 have?", options: ["2", "3", "4", "1"], correct: "2", hint: "Airbus wide-body", fact: "53% composite construction" },
+                { q: "What was the Concorde's top speed capability?", options: ["Subsonic", "Supersonic", "Hypersonic", "Transonic"], correct: "Supersonic", hint: "Retired in 2003", fact: "Only supersonic airliner in commercial service" },
+                { q: "Who manufactures the ATR 72?", options: ["ATR", "Boeing", "Airbus", "Bombardier"], correct: "ATR", hint: "French-Italian company", fact: "Best-selling turboprop" },
+                { q: "What type is the Boeing 787?", options: ["Narrow-body", "Wide-body", "Regional Jet", "Cargo"], correct: "Wide-body", hint: "Dreamliner", fact: "Revolutionary fuel efficiency" },
+                { q: "How many engines does the 737 MAX have?", options: ["1", "2", "3", "4"], correct: "2", hint: "Latest 737 variant", fact: "Re-engined for efficiency" },
+            ],
+            countries: [
+                { q: "What is the capital of Japan?", options: ["Osaka", "Tokyo", "Kyoto", "Yokohama"], correct: "Tokyo", hint: "Largest metropolitan area", fact: "Tokyo Haneda is Asia's busiest airport" },
+                { q: "On which continent is Brazil located?", options: ["Africa", "Europe", "South America", "North America"], correct: "South America", hint: "Largest country in the region", fact: "Sao Paulo has South America's busiest airport" },
+                { q: "What currency is used in the UK?", options: ["Euro", "Pound Sterling", "Dollar", "Franc"], correct: "Pound Sterling", hint: "GBP", fact: "Home to Heathrow Airport" },
+                { q: "What is the ISO code for Germany?", options: ["GE", "DE", "GM", "GR"], correct: "DE", hint: "Deutschland", fact: "Frankfurt is Lufthansa's hub" },
+                { q: "What is the capital of Australia?", options: ["Sydney", "Melbourne", "Canberra", "Brisbane"], correct: "Canberra", hint: "Not the largest city", fact: "Qantas is based in Australia" },
+                { q: "On which continent is Egypt?", options: ["Asia", "Africa", "Europe", "Middle East"], correct: "Africa", hint: "Home to the pyramids", fact: "Cairo is a major hub" },
+                { q: "What currency does Singapore use?", options: ["Ringgit", "Dollar", "Rupee", "Baht"], correct: "Dollar", hint: "Singapore Dollar (SGD)", fact: "Changi is the world's best airport" },
+                { q: "What is the capital of Canada?", options: ["Toronto", "Vancouver", "Ottawa", "Montreal"], correct: "Ottawa", hint: "Not the largest city", fact: "Toronto Pearson is Canada's busiest" },
+                { q: "What is the ISO code for France?", options: ["FR", "FN", "FC", "FA"], correct: "FR", hint: "French Republic", fact: "CDG is Air France's hub" },
+                { q: "On which continent is South Korea?", options: ["Europe", "Asia", "Oceania", "Africa"], correct: "Asia", hint: "Korean Peninsula", fact: "Incheon is a major hub" },
+                { q: "What is the capital of UAE?", options: ["Dubai", "Abu Dhabi", "Sharjah", "Doha"], correct: "Abu Dhabi", hint: "Not Dubai!", fact: "Dubai is the main aviation hub" },
+                { q: "What currency is used in Switzerland?", options: ["Euro", "Swiss Franc", "Dollar", "Pound"], correct: "Swiss Franc", hint: "CHF", fact: "Zurich is Swiss International's hub" },
+            ]
+        };
+
+        // Game state
+        let gameState = {
+            category: 'mixed',
+            difficulty: 'medium',
+            questionCount: 10,
+            currentQuestion: 0,
+            score: 0,
+            streak: 0,
+            questions: [],
+            answers: [],
+            timer: null,
+            timeLeft: 30,
+            startTime: null,
+            totalTime: 0,
+            hintUsed: false
+        };
+
+        // Difficulty settings
+        const difficultySettings = {
+            easy: { time: 45, points: 10 },
+            medium: { time: 30, points: 15 },
+            hard: { time: 20, points: 20 },
+            expert: { time: 15, points: 30 }
+        };
+
+        // Category selection
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.category = btn.dataset.category;
+            });
+        });
+
+        // Difficulty selection
+        document.querySelectorAll('.diff-btn[data-diff]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.diff-btn[data-diff]').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.difficulty = btn.dataset.diff;
+            });
+        });
+
+        // Question count selection
+        document.querySelectorAll('.diff-btn[data-count]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.diff-btn[data-count]').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.questionCount = parseInt(btn.dataset.count);
+            });
+        });
+
+        function startQuiz() {
+            // Reset state
+            gameState.currentQuestion = 0;
+            gameState.score = 0;
+            gameState.streak = 0;
+            gameState.answers = [];
+            gameState.totalTime = 0;
+            gameState.startTime = Date.now();
+
+            // Generate questions
+            generateQuestions();
+
+            // Switch screens
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('quiz-screen').classList.add('active');
+
+            // Load first question
+            loadQuestion();
+        }
+
+        function generateQuestions() {
+            let pool = [];
+            
+            if (gameState.category === 'mixed') {
+                pool = [
+                    ...quizData.airports,
+                    ...quizData.airlines,
+                    ...quizData.aircraft,
+                    ...quizData.countries
+                ];
+            } else {
+                pool = [...quizData[gameState.category]];
+            }
+
+            // Shuffle and select
+            pool = pool.sort(() => Math.random() - 0.5);
+            gameState.questions = pool.slice(0, gameState.questionCount);
+        }
+
+        function loadQuestion() {
+            const q = gameState.questions[gameState.currentQuestion];
+            const settings = difficultySettings[gameState.difficulty];
+
+            // Update UI
+            document.getElementById('question-num').textContent = 
+                `Question ${gameState.currentQuestion + 1} of ${gameState.questionCount}`;
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('progress').style.width = 
+                `${(gameState.currentQuestion / gameState.questionCount) * 100}%`;
+
+            // Streak
+            if (gameState.streak > 0) {
+                document.getElementById('streak').style.display = 'inline-flex';
+                document.getElementById('streak-count').textContent = gameState.streak;
+            } else {
+                document.getElementById('streak').style.display = 'none';
+            }
+
+            // Question text
+            document.getElementById('question-text').textContent = q.q;
+
+            // Options
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            
+            // Shuffle options
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+            
+            shuffledOptions.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => selectAnswer(option);
+                optionsDiv.appendChild(btn);
+            });
+
+            // Reset state
+            document.getElementById('hint-btn').style.display = 'block';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('next-btn').classList.remove('visible');
+            gameState.hintUsed = false;
+
+            // Start timer
+            startTimer(settings.time);
+        }
+
+        function startTimer(seconds) {
+            gameState.timeLeft = seconds;
+            updateTimerDisplay();
+
+            clearInterval(gameState.timer);
+            gameState.timer = setInterval(() => {
+                gameState.timeLeft--;
+                updateTimerDisplay();
+
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timer);
+                    timeUp();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = gameState.timeLeft;
+            
+            timerEl.className = 'timer';
+            if (gameState.timeLeft <= 5) {
+                timerEl.classList.add('danger');
+            } else if (gameState.timeLeft <= 10) {
+                timerEl.classList.add('warning');
+            }
+        }
+
+        function selectAnswer(answer) {
+            clearInterval(gameState.timer);
+            
+            const q = gameState.questions[gameState.currentQuestion];
+            const settings = difficultySettings[gameState.difficulty];
+            const isCorrect = answer === q.correct;
+            const timeTaken = settings.time - gameState.timeLeft;
+            
+            // Calculate points
+            let points = 0;
+            if (isCorrect) {
+                points = settings.points;
+                // Time bonus
+                if (timeTaken < settings.time * 0.5) {
+                    points += Math.floor(settings.points * 0.5);
+                } else if (timeTaken < settings.time * 0.75) {
+                    points += Math.floor(settings.points * 0.25);
+                }
+                // Hint penalty
+                if (gameState.hintUsed) {
+                    points -= 5;
+                }
+                gameState.streak++;
+            } else {
+                gameState.streak = 0;
+            }
+
+            gameState.score += Math.max(0, points);
+            gameState.totalTime += timeTaken;
+            gameState.answers.push({ correct: isCorrect, time: timeTaken, points });
+
+            // Update UI
+            document.getElementById('score').textContent = gameState.score;
+            
+            // Highlight answers
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.classList.add('disabled');
+                if (btn.textContent === q.correct) {
+                    btn.classList.add('correct');
+                } else if (btn.textContent === answer && !isCorrect) {
+                    btn.classList.add('wrong');
+                }
+            });
+
+            // Show feedback
+            const feedback = document.getElementById('feedback');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackText = document.getElementById('feedback-text');
+            
+            if (isCorrect) {
+                feedback.className = 'feedback correct';
+                feedbackTitle.textContent = `✓ Correct! +${points} points`;
+            } else {
+                feedback.className = 'feedback wrong';
+                feedbackTitle.textContent = `✗ Wrong! The answer was: ${q.correct}`;
+            }
+            feedbackText.textContent = q.fact;
+
+            // Hide hint, show next
+            document.getElementById('hint-btn').style.display = 'none';
+            document.getElementById('next-btn').classList.add('visible');
+        }
+
+        function timeUp() {
+            selectAnswer(''); // Wrong answer
+        }
+
+        function showHint() {
+            const q = gameState.questions[gameState.currentQuestion];
+            gameState.hintUsed = true;
+            document.getElementById('hint-btn').textContent = `💡 Hint: ${q.hint}`;
+            document.getElementById('hint-btn').disabled = true;
+        }
+
+        function nextQuestion() {
+            gameState.currentQuestion++;
+            
+            if (gameState.currentQuestion >= gameState.questionCount) {
+                showResults();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.remove('active');
+            document.getElementById('results-screen').classList.add('active');
+
+            const correct = gameState.answers.filter(a => a.correct).length;
+            const accuracy = Math.round((correct / gameState.questionCount) * 100);
+
+            document.getElementById('final-score').textContent = gameState.score;
+            document.getElementById('correct-count').textContent = `${correct}/${gameState.questionCount}`;
+            document.getElementById('accuracy').textContent = `${accuracy}%`;
+            document.getElementById('total-time').textContent = `${Math.round(gameState.totalTime)}s`;
+
+            // Result bar
+            const fill = document.getElementById('result-fill');
+            setTimeout(() => {
+                fill.style.width = `${accuracy}%`;
+                fill.className = 'result-fill';
+                if (accuracy >= 80) fill.classList.add('great');
+                else if (accuracy >= 60) fill.classList.add('good');
+                else if (accuracy >= 40) fill.classList.add('ok');
+                else fill.classList.add('poor');
+            }, 100);
+
+            // Message
+            let message = '';
+            if (accuracy === 100) message = '🏆 Perfect Score! You\'re an Aviation Expert!';
+            else if (accuracy >= 80) message = '⭐ Excellent! You really know your stuff!';
+            else if (accuracy >= 60) message = '✈️ Good job! Keep learning!';
+            else if (accuracy >= 40) message = '📚 Not bad! Practice makes perfect!';
+            else message = '💪 Keep trying! You\'ll improve!';
+            
+            document.getElementById('result-message').textContent = message;
+        }
+
+        function resetQuiz() {
+            document.getElementById('results-screen').classList.remove('active');
+            document.getElementById('start-screen').classList.add('active');
+        }
+    </script>
+</body>
+</html>
